@@ -1,4 +1,10 @@
 ## Instalación
+
+- Los procesos de instalación siempre son tediosos y problemáticos, lo bueno es que solo hay que hacerlos una vez.
+
+- Es posible que algunos de los enlaces que se mostrarán a continuación estén bloqueados
+    - En tal caso, es necesario acceder a ellos desde fuera de la *intranet*.
+
 ### *Python*
 La forma más sencilla de instalar *Python* es a través de [*uv*](https://docs.astral.sh/uv/#highlights), introduciendo el siguiente comando en la *Powershell*.
 ```powershell
