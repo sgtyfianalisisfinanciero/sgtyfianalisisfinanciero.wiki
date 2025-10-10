@@ -31,7 +31,16 @@ Este comando instalará la última versión de *python* disponible
 #### Comprobación final
 - Introducir el comando `python[version]`, en la una *powershell*, sustituyendo `[version]` por la versión instalada, por ejemplo, `python3.14`.
     - Este comando debería abrir una *sesión interactiva* (o [*REPL*](https://es.wikipedia.org/wiki/REPL)) de *python*. Podemos salir de ella pulsando `Ctrl+Z`.
-### *VS Code*
+### *Visual Studio Code*
+
+Ya tenemos instalado *python*. Ahora solo queda teclear nuestros programas.
+- Podríamos simplemente hacerlo con el *notepad*, pero nos dejaríamos los ojos.
+    - Una solución a esto son los editores de código, que nos proporcionan, entre otras cosas:
+        - Autocompletado de código
+        - Integración con asistentes de inteligencia artificial
+        - Resaltado de sintaxis
+
+Uno de los editores más utilizados actualmente es [*Visual Studio Code*](https://code.visualstudio.com/). Podemos descargarlo e instalarlo desde su página web sin contratiempos.
 ## Uso básico
 ### *VS Code*
 ### *Python*
