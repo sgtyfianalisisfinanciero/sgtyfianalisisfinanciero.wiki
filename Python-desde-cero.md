@@ -42,7 +42,44 @@ Ya tenemos instalado *python*. Ahora solo queda teclear nuestros programas.
 
 Uno de los editores más utilizados actualmente es [*Visual Studio Code*](https://code.visualstudio.com/). Podemos descargarlo e instalarlo desde su página web sin contratiempos.
 ## Uso básico
-### *VS Code*
+### *Visual Studio Code*
+- Lo recomendable para empezar a trastear es crear una carpeta (e.g. `pruebas_python`) donde iremos almacenando los archivos relacionados con nuestras pruebas.
+    - A ser posible, esta carpeta debería ser *local*, es decir, lejos de las zarpas de *OneDrive* y similares.
+#### Carpetas de referencia
+Lo primero que hay que hacer cuando abrimos *Visual Studio Code* es proporcionarle una *carpeta de referencia*, que en nuestro caso sería la carpeta designada para trastear. Para hacer esto, hay dos alternativas:
+- A través del menú superior: `File`, `Open Folder`
+- A través del atajo de teclado: `Ctrl+K+O`
+
+Es posible que se nos pregunte si confiamos en los autores de la carpeta, a lo que deberemos responder que **sí** (la hemos creado nosotros).
+#### Creación de ficheros
+En la parte izquierda de la pantalla hay un panel denominado *explorer*, donde se mostrarán todos los archivos que haya dentro de la carpeta en cada momento.
+- Hay disponibles dos iconos que nos permiten crear ficheros y subcarpetas fácilmente.
+    - Un buen ejercicio en este punto sería crear un archivo de *python*, y llamarlo, por ejemplo, `main.py`
+> La extensión `.py` es la típica de los archivos escritos en lenguaje *python*
+
+> Los archivos de *python* no son más que archivos de texto plano, no tienen más misterio
+
+- Una vez creado el archivo, podremos editarlo en el panel principal de *Visual Studio Code*
+    - Por ejemplo, podemos escribir `print('Hello world!')`, que es código *python* válido.
+    - Es posible que, en cuanto creemos el archivo, nos salte un *pop-up* sugiriéndonos que instalemos la extensión de *python* recomendada, dejémos esto para más adelante.
+- Creado el archivo `main.py`, podemos ejecutarlo. Para ello:
+    - Abrimos una *terminal* en *Visual Studio Code*, ya sea mediante el menú superior (`Terminal`, `New Terminal`) o mediante el atajo de teclado (`Ctrl+Shift+ñ`). Esto es equivalente a abrir una *powershell*, la única diferencia es que está integrada dentro de *Visual Studio Code*, para mayor comodidad.
+    - Introducimos el comando `python[version] main.py`, sustituyendo `[version]` por lo que corresponda, claro.
+
+#### Instalación de extensiones
+
+*Visual Studio Code* nos ofrece, de base ciertas facilidades, pero podemos instalar *extensiones* para hacer nuestra vida más cómoda, por ejemplo:
+- De base, tenemos cierto *resaltado de sintaxis* (las palabras clave aparecen de otro color) al escribir código python, pero no tenemos *autocompletado* de código ni advertencias de posibles errores.
+- Sin extensiones, debemos ejecutar nuestro código manualmente en una terminal, no podemos simplemente "*darle al play*"
+
+Desde el icono formado por cuadrados en la barra lateral izquierda podemos acceder al *mercado de extensiones*, desde el cual es muy recomendable instalar la extensión oficial de *python*.
+- Si nos fijamos, ahora aparecen iconos nuevos, como un botón de *play* en la parte superior.
+    - Al darle al *play*, automáticamente se abre una terminal con el siguiente comando ya introducido:
+```powershell
+& [ruta/al/interprete/de/python.exe] main.py
+```
+- También, en la parte inferior, aparece la versión de *python* que se está utilizando.
+
 ### *Python*
 ## Librerías externas
 ### Entornos virtuales
