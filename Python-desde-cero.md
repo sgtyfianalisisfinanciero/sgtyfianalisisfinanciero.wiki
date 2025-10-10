@@ -82,6 +82,16 @@ Desde el icono formado por cuadrados en la barra lateral izquierda podemos acced
     - Esto en realidad es una forma amigable para el usuario de escribir `[ruta/al/interprete/de/python.exe]`
 
 ### *Python*
+- Hay infinidad de recursos para aprender *python* (además de los asistentes de inteligencia artificial).
+    - Recomendamos usarlos como referencia *durante el proceso de resolución* de un problema que se nos haya planteado, y no como paso previo a atacarlo.
+- Dejamos aquí una recopilación de algunos de los recursos que consideramos de mayor utilidad:
+    - [Real Python](https://realpython.com/): web de artículos que explican conceptos en profundidad
+    - [Corey Schafer](https://www.youtube.com/@coreyms): *youtuber*, explicación detallada de conceptos básicos
+    - [Arjan Codes](https://www.youtube.com/@ArjanCodes): *youtuber*, explicación detallada de buenas prácticas
+    - [Indently](https://www.youtube.com/@Indently): *youtuber*, vídeos cortos. Conceptos y novedades
+    - [InfoWorld](https://www.youtube.com/@InfoWorld): *youtuber*, conceptos avanzados y novedades.
+    - [mCoding](https://www.youtube.com/@mCoding): *youtuber*, conceptos avanzados. Vídeos largos y densos.
+
 ## Librerías externas
 ### Entornos virtuales
 ## Control de versiones
