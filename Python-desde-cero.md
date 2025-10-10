@@ -79,6 +79,7 @@ Desde el icono formado por cuadrados en la barra lateral izquierda podemos acced
 & [ruta/al/interprete/de/python.exe] main.py
 ```
 - También, en la parte inferior, aparece la versión de *python* que se está utilizando.
+    - Esto en realidad es una forma amigable para el usuario de escribir `[ruta/al/interprete/de/python.exe]`
 
 ### *Python*
 ## Librerías externas
