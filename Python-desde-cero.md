@@ -1,6 +1,7 @@
 ## Instalación
 
 - Los procesos de instalación siempre son tediosos y problemáticos, lo bueno es que solo hay que hacerlos una vez.
+    - Se recomienda el uso de un asistente de inteligencia artificial para resolver dudas y completar los detalles que hayamos omitido.
 
 - Es posible que algunos de los enlaces que se mostrarán a continuación estén bloqueados
     - En tal caso, es necesario acceder a ellos desde fuera de la *intranet*.
