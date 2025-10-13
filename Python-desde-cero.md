@@ -93,10 +93,32 @@ Desde el icono formado por cuadrados en la barra lateral izquierda podemos acced
     - [mCoding](https://www.youtube.com/@mCoding): *youtuber*, conceptos avanzados. Vídeos largos y densos.
 
 ## Librerías externas
+Con *python* a palo seco, o [*python vanilla*](https://en.wikipedia.org/wiki/Vanilla_software), si queremos usar la jerga informática, no llegaremos muy lejos en las tareas más habituales de *análisis de datos*. Necesitamos de *librerías externas*.
+
+Algunos ejemplos de librerías externas que nos serán de utilidad son:
+- *numpy*: Para todo tipo de algoritmos eficientes de cálculo numérico.
+- *pandas*: Para todo tipo de manipulaciones con datos tabulares (tablas), también llamados *dataframes*.
+- *openpyxl*: Para lectura y escritura de archivos tipo *excel*.
+- *pyarrow*: Para lectura y escritura de archivos tipo [*feather*](https://github.com/wesm/feather).
+- *python-docx*: Para lectura y escritura de archivos tipo *word*.
+- *matplotlib*: Para generación de gráficos a partir de datos.
+- *PyYAML*: Para lectura de archivos [*yaml*](https://es.wikipedia.org/wiki/YAML) (útiles para configuración)
+
+
 ### Entornos virtuales
 ## Control de versiones
-### En solitario
-### Con colaboradores
+En ocasiones queremos hacer cambios a nuestro código, pero esto implica:
+- Posibilidad de *romper* código que ya funciona
+- Posibilidad de *embarrarnos* en el proceso de cambio y dejar el código en un estado inconsistente.
+
+Para solucionar estos y otros problemas se desarrollaron los [*sistemas de control de versiones*](https://en.wikipedia.org/wiki/Version_control).
+
+El sistema de control de versiones más usado en la actualidad es [*git*](https://git-scm.com/).
+### Instalación de *git*
+- Podemos instalar *git* desde su [*página oficial*](https://git-scm.com/).
+    - En el proceso de instalación nos aparecen multitud de opciones apabullantes. Sencillamente démosle a *siguiente*, las opciones por defecto están bien.
+- Para aprender a usar *git*, recomendamos nuestra [*guía introductoria*]().
+
 ## Análisis de datos
 ### Problemas comunes
 ### *tesorotools*
