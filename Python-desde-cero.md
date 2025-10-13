@@ -104,7 +104,7 @@ Algunos ejemplos de librerías externas que nos serán de utilidad son:
 - *matplotlib*: Para generación de gráficos a partir de datos.
 - *PyYAML*: Para lectura de archivos [*yaml*](https://es.wikipedia.org/wiki/YAML) (útiles para configuración)
 
-
+### Instalación de librerías externas *globalmente*
 ### Entornos virtuales
 ## Control de versiones
 En ocasiones queremos hacer cambios a nuestro código, pero esto implica:
