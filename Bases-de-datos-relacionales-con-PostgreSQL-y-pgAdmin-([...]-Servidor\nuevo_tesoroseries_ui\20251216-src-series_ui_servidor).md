@@ -409,7 +409,7 @@ select * from products;
 select * from sales_order;
 ```
 
-**CASE STUDY: 20 preguntas en SQL**
+### CASE STUDY: 20 preguntas en SQL
 
 Referencia: **_Learn Basic SQL in 3.5 hrs | Complete SQL Beginner Course_** https://www.youtube.com/watch?v=S86phsLFW1E
 
