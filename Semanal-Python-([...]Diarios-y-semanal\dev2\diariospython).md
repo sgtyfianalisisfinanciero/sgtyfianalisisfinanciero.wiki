@@ -4,6 +4,20 @@
 
 `generar_semanal.py` genera un informe financiero semanal en formato Word con datos de mercado, tablas y análisis. Automatiza el proceso de descarga de datos financieros, formato y creación de un documento profesional con gráficos, tablas y análisis estadístico.
 
+El archivo word final con todas las tablas y los gráficos se crea ejecutando el siguiente archivo `.bat`: `Generar_SEMANAL_NUEVO.bat`
+Este archivo ejecuta dos programas de Python:
+
+```
+cd "%USERPROFILE%\OneDrive - MINECO\General - SG An lisis Financiero-Teams\Diarios y semanal\dev2\diariospython"
+c:/venvs/diario_uv/Scripts/python.exe generar_semanal.py
+
+cd "%USERPROFILE%\OneDrive - MINECO\General - SG An lisis Financiero-Teams\Diarios y semanal\programas\semanal"
+uv run main.py
+```
+El primer archivo es el `generar_semanal.py` que veremos a continuación.
+
+Al final veremos el segundo archivo que se ejecuta, que es el que produce los gráficos y los pega en el archivo word. Este nuevo archivo se encuentra en esta dirección: `General - SG Analisis Financiero-Teams\Diarios y semanal\programas\semanal`
+
 ---
 
 ## Flujo de Trabajo Principal
@@ -296,3 +310,504 @@ sections:
   banca: {...}                 # Sección banca
   # ... otras secciones
 ```
+# Creación de gráficos en el semanal 
+
+Ruta de la carpeta que ejecuta el archivo `.bat` que crea el semanal: `General - SG Analisis Financiero-Teams\Diarios y semanal\programas\semanal"
+uv run main.py`
+
+## Descripción General
+
+Este proyecto automatiza la generación de un informe semanal (documento Word) con análisis financiero detallado. Procesa datos financieros históricos, calcula indicadores derivados (variaciones, medias móviles, etc.), genera visualizaciones (gráficos de barras, líneas y curvas) y tablas, e integra todo en un documento Word profesional.
+
+## Flujo de Ejecución
+
+### 1. ENTRADA DE DATOS
+
+**Archivos de entrada:**
+
+- `flash.feather` → Datos históricos de variables financieras (ubicado en `DATA_PATH/historic_semanal/`)
+
+**Formato:** DataFrame con índice MultiIndex (concepto, período, tipo, métrica) y columnas con fechas
+
+---
+
+### 2. PREPROCESAMIENTO (opcional, controlado por `preprocess=True/False`)
+
+**Si `preprocess=True`:**
+
+```
+a) cheap_convert(old_file: Path) → pd.DataFrame
+   Entrada: flash.feather (datos históricos antiguos)
+   Proceso:
+      - Lee archivo feather
+      - Filtra períodos específicos (day, mtd, week, year, tariff_crisis)
+      - Normaliza nombres de índice:
+        * day → bday, week → ftd, year → ytd, etc.
+      - Concatena datos absolutos y relativos
+   Salida: DataFrame convertido al nuevo formato
+
+b) read_config(PLOT_TEMPLATES / dependencies.yaml) → dict
+   Salida: Configuración de dependencias entre variables
+
+c) resolve_series([barh, line, type_curves, table configs], dependencies) → dict
+   Entrada: Configuraciones de gráficos/tablas + dependencias
+   Proceso: Identifica series independientes vs derivadas
+   Salida: {
+      "independent": [variables que existen en flash.feather],
+      "dependent": [variables que se deben calcular]
+   }
+
+d) trim(independent_full_df) → pd.DataFrame
+   Entrada: DataFrame con datos históricos completos
+   Proceso: Elimina NaN al inicio y final
+   Salida: DataFrame recortado
+
+e) compute_derivate_series(dependent_config, trimmed_data) → pd.DataFrame
+   Entrada: Configuración de cálculos + DataFrame recortado
+   Proceso: Calcula variaciones, medias móviles, desviaciones, etc.
+   Salida: DataFrame con todas las series derivadas
+
+f) read_config(PLOT_TEMPLATES / offsets.yaml) → dict
+   Salida: Configuración de ajustes (offsets) a aplicar
+
+g) concat_derivate_series(full_df, derived_df, offsets_cfg) → pd.DataFrame
+   Entrada: Datos históricos originales + series derivadas + offsets
+   Proceso: Combina todos los datos y aplica ajustes
+   Salida: DataFrame completo y ajustado
+
+h) full_df.to_feather("derivates.feather")
+   Salida: Archivo cacheado para reutilizar sin reprocesar
+```
+
+**Si `preprocess=False`:**
+
+- Se salta directamente a la lectura de `derivates.feather` (paso 3)
+
+---
+
+### 3. PRE-RENDERIZADO (Generación de visualizaciones)
+
+**Entrada:** `derivates.feather` (DataFrame con datos preparados)
+
+```
+a) full_df = pd.read_feather("derivates.feather")
+   Salida: DataFrame con datos completos
+
+b) trimmed_df = trim(full_df)
+   Salida: DataFrame sin valores NaN en extremos
+
+c) read_config(PLOT_TEMPLATES / barh_plots.yaml) → dict
+   Salida: Configuración de gráficos de barras
+
+d) plot_barh_charts_from_flash(IMAGES_PATH, full_df, barh_config)
+   Entrada: Datos completos + configuración
+   Proceso: Itera sobre definiciones de gráficos, genera PNG
+   Salida: Imágenes en ./compiled/images/barh_*.png
+
+e) read_config(PLOT_TEMPLATES / line_plots.yaml) → dict
+   Salida: Configuración de gráficos de líneas
+
+f) plot_line_charts(IMAGES_PATH, trimmed_df, line_config)
+   Entrada: Datos recortados + configuración
+   Proceso: Genera gráficos de series temporales
+   Salida: Imágenes en ./compiled/images/line_*.png
+
+g) read_config(PLOT_TEMPLATES / type_curves.yaml) → dict
+   Salida: Configuración de curvas de tipos
+
+h) plot_type_curves(IMAGES_PATH, trimmed_df, type_curves_config)
+   Entrada: Datos recortados + configuración
+   Proceso: Genera gráficos de distribuciones/perfiles
+   Salida: Imágenes en ./compiled/images/type_curve_*.png
+
+i) read_config(PLOT_TEMPLATES / tables.yaml) → dict
+   Salida: Configuración de tablas a generar
+
+j) generate_tables_from_flash(TABLES_PATH, full_df, tables_config)
+   Entrada: Datos completos + configuración
+   Proceso: Extrae datos y los serializa en feather
+   Salida: Tablas en ./compiled/tables/bancos_*.feather, bolsas_*.feather, etc.
+```
+
+---
+
+### 4. RENDERIZADO (Generación del documento Word final)
+
+```
+a) docx.Document(BASE / "template.docx")
+   Entrada: Plantilla base de documento Word
+   Salida: Documento abierto en memoria
+
+b) read_config(BASE / "template.yaml", loader=TemplateLoader) → dict
+   Entrada: Configuración de plantilla
+   Proceso: Parsea estructura del documento con loader personalizado
+   Salida: {
+      "report": Report object (contiene referencias a imágenes, tablas, etc.)
+   }
+
+c) report.render(document)
+   Entrada: Documento Word + configuración de renderizado
+   Proceso:
+      - Busca placeholders en el documento
+      - Inserta imágenes desde ./compiled/images/
+      - Inserta tablas desde ./compiled/tables/
+      - Aplica formato y estilos
+      - Actualiza metadata (fecha, autor, etc.)
+   Salida: Documento completamente renderizado
+
+d) document.save(DOCUMENT_PATH)
+   Entrada: Documento renderizado
+   Proceso: Serializa a disco
+   Salida: archivo .docx
+```
+
+---
+
+### 5. SALIDA
+
+**Archivo generado:**
+
+- **Ubicación**: `OneDrive - MINECO/General - SG Análisis Financiero-Teams/Diarios y semanal/Diario Python/semanal YYYYMMDD.docx`
+- **Contenido**: Informe Word con:
+  - Gráficos compilados (barras, líneas, curvas)
+  - Tablas de referencia formateadas
+  - Análisis financiero semanal
+  - Metadata con fecha actual
+
+---
+
+### Diagrama Simplificado
+
+```
+ENTRADA
+   │
+   ├─→ flash.feather (datos históricos)
+   │
+   └─→ PREPROCESAMIENTO
+       ├─ cheap_convert() → normaliza formato
+       ├─ resolve_series() → identifica variables
+       ├─ trim() → limpia datos
+       ├─ compute_derivate_series() → calcula indicadores
+       ├─ concat_derivate_series() → combina todo
+       └─ Guarda derivates.feather
+           │
+           └─→ PRE-RENDERIZADO
+               ├─ plot_barh_charts_from_flash()
+               ├─ plot_line_charts()
+               ├─ plot_type_curves()
+               └─ generate_tables_from_flash()
+                   │
+                   └─→ RENDERIZADO
+                       └─ Report.render()
+                           │
+                           └─→ SALIDA
+                               └─ semanal YYYYMMDD.docx
+```
+
+## Rutas de Datos
+
+| Tipo                              | Ruta                                                                                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Datos históricos**       | `OneDrive - MINECO/General - SG Análisis Financiero-Teams/Diarios y semanal/dev2/diariospython/historic_semanal/` |
+| **Plantillas de gráficos** | `./plot_templates/`                                                                                                |
+| **Imágenes generadas**     | `./compiled/images/`                                                                                               |
+| **Tablas compiladas**       | `./compiled/tables/`                                                                                               |
+| **Documento de salida**     | `OneDrive - MINECO/General - SG Análisis Financiero-Teams/Diarios y semanal/Diario Python/`                       |
+
+## Funciones Principales
+
+### `index_replace(old: str, new: str, index: pd.MultiIndex) -> pd.MultiIndex`
+
+**Descripción:** Reemplaza valores en un índice múltiple de pandas.
+
+**Entrada:**
+
+- `old` (str): Valor a buscar en el índice
+- `new` (str): Valor de reemplazo
+- `index` (pd.MultiIndex): Índice múltiple de pandas
+
+**Salida:**
+
+- `pd.MultiIndex`: Índice con los valores reemplazados
+
+**Uso:** Se utiliza durante la conversión de datos para renombrar etiquetas de índice (ej. "day" → "bday", "week" → "ftd").
+
+---
+
+### `cheap_convert(old_file: Path) -> pd.DataFrame`
+
+**Descripción:** Convierte un archivo feather antiguo al nuevo formato, aplicando transformaciones de índice y filtros.
+
+**Entrada:**
+
+- `old_file` (Path): Ruta al archivo feather histórico (`flash.feather`)
+
+**Salida:**
+
+- `pd.DataFrame`: DataFrame con los datos convertidos
+
+**Proceso interno:**
+
+1. Lee el archivo feather antiguo
+2. Filtra datos específicos (día, mes, semana, año, crisis arancelaria)
+3. Aplica transformaciones de índice usando `index_replace`:
+   - "day" → "bday" (business day)
+   - "week" → "ftd" (from-to-date)
+   - "year" → "ytd" (year-to-date)
+   - "roll_var" → "roll_std"
+   - "tariff_crisis" → "2025-04-02"
+4. Concatena datos absolutos y retorna el DataFrame transformado
+
+---
+
+### `resolve_series() [tesorotools.dependencies.resolution]`
+
+**Descripción:** Resuelve las dependencias entre series de datos configuradas.
+
+**Entrada:**
+
+- Lista de diccionarios de configuración (barh, line, type_curves, tables)
+- Configuración de dependencias (`dependencies.yaml`)
+
+**Salida:**
+
+- Diccionario con series "independent" (variables base) y "dependent" (variables calculadas)
+
+**Uso:** Determina qué datos ya existen en los datos históricos y cuáles necesitan ser calculados.
+
+---
+
+### `compute_derivate_series(dependent_config: dict, data: pd.DataFrame) -> pd.DataFrame`
+
+**Descripción:** Calcula series derivadas (indicadores técnicos) a partir de los datos base.
+
+**Entrada:**
+
+- `dependent_config` (dict): Configuración de series a calcular
+- `data` (pd.DataFrame): DataFrame con datos independientes recortados
+
+**Salida:**
+
+- `pd.DataFrame`: DataFrame con las series derivadas calculadas
+
+**Ejemplos de cálculos:**
+
+- Variaciones porcentuales
+- Medias móviles
+- Desviaciones estándar móviles
+- Cambios acumulativos
+
+---
+
+### `concat_derivate_series() [tesorotools.dependencies.resolution]`
+
+**Descripción:** Combina datos independientes y derivados aplicando ajustes de offset.
+
+**Entrada:**
+
+- `independent_df` (pd.DataFrame): Datos históricos completos
+- `dependent_df` (pd.DataFrame): Series derivadas calculadas
+- `offsets_config` (dict): Configuración de ajustes de desplazamiento
+- `force_trim` (bool, opcional): Forzar recorte de datos
+
+**Salida:**
+
+- `pd.DataFrame`: DataFrame combinado y ajustado
+
+**Uso:** Integra todas las series en un único DataFrame listo para visualización.
+
+---
+
+### `trim(data: pd.DataFrame) -> pd.DataFrame` [tesorotools.offsets.offsets]`
+
+**Descripción:** Recorta datos eliminando valores NaN/vacíos al inicio y final.
+
+**Entrada:**
+
+- `data` (pd.DataFrame): DataFrame con datos históricos
+
+**Salida:**
+
+- `pd.DataFrame`: DataFrame recortado sin valores ausentes en los extremos
+
+**Uso:** Se aplica antes de calcular series derivadas y antes de renderizar visualizaciones para asegurar que los gráficos muestren solo datos válidos.
+
+---
+
+### `plot_barh_charts_from_flash()` [tesorotools.artists.barh_plot]`
+
+**Descripción:** Genera gráficos de barras horizontales a partir de la configuración.
+
+**Entrada:**
+
+- `images_path` (Path): Directorio donde guardar las imágenes
+- `data` (pd.DataFrame): DataFrame con los datos
+- `config_dicts` (dict): Configuración de gráficos (`barh_plots.yaml`)
+
+**Salida:**
+
+- Archivos PNG en `./compiled/images/`
+
+**Uso:** Crea visualizaciones para comparar valores entre categorías.
+
+---
+
+### `plot_line_charts()` [tesorotools.artists.line_plot]`
+
+**Descripción:** Genera gráficos de líneas para series temporales.
+
+**Entrada:**
+
+- `images_path` (Path): Directorio donde guardar las imágenes
+- `data` (pd.DataFrame): DataFrame recortado con datos válidos
+- `config_dicts` (dict): Configuración de gráficos (`line_plots.yaml`)
+
+**Salida:**
+
+- Archivos PNG en `./compiled/images/`
+
+**Uso:** Visualiza la evolución de indicadores en el tiempo.
+
+---
+
+### `plot_type_curves()` [tesorotools.artists.type_curve]`
+
+**Descripción:** Genera gráficos de curvas de tipos/perfiles.
+
+**Entrada:**
+
+- `images_path` (Path): Directorio donde guardar las imágenes
+- `data` (pd.DataFrame): DataFrame recortado con datos válidos
+- `config_dicts` (dict): Configuración de gráficos (`type_curves.yaml`)
+
+**Salida:**
+
+- Archivos PNG en `./compiled/images/`
+
+**Uso:** Visualiza distribuciones y estructuras de datos financieros.
+
+---
+
+### `generate_tables_from_flash()` [tesorotools.artists.table]`
+
+**Descripción:** Genera tablas de datos en formato feather.
+
+**Entrada:**
+
+- `tables_path` (Path): Directorio donde guardar las tablas
+- `data` (pd.DataFrame): DataFrame con los datos
+- `config_dicts` (dict): Configuración de tablas (`tables.yaml`)
+
+**Salida:**
+
+- Archivos feather en `./compiled/tables/`
+
+**Uso:** Crea tablas de referencia (bancos, bolsas, deuda, materia primas) con diferentes formatos (normal, color, sombreado).
+
+---
+
+### `read_config()` [tesorotools.utils.config]`
+
+**Descripción:** Lee archivos de configuración YAML.
+
+**Entrada:**
+
+- `config_path` (Path): Ruta al archivo YAML
+- `loader` (type, opcional): Loader personalizado (ej. `TemplateLoader`)
+
+**Salida:**
+
+- dict: Diccionario con la configuración parseada
+
+**Uso:** Carga todas las configuraciones de gráficos, tablas y dependencias.
+
+---
+
+### `Report.render()` [tesorotools.render.report]`
+
+**Descripción:** Renderiza el informe final integrando imágenes, tablas y contenido en un documento Word.
+
+**Entrada:**
+
+- `document` (docx.Document): Documento Word template
+- (Implícitamente accede a imágenes y tablas compiladas)
+
+**Salida:**
+
+- `docx.Document`: Documento completamente renderizado
+
+**Uso:** Crea el documento Word final con toda la información visual.
+
+---
+
+## Archivos de Configuración
+
+| Archivo               | Descripción                                                                      |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `barh_plots.yaml`   | Define gráficos de barras horizontales (datos a mostrar, colores, etiquetas)     |
+| `line_plots.yaml`   | Define gráficos de líneas (series temporales a graficar)                        |
+| `type_curves.yaml`  | Define gráficos de curvas de tipos/distribuciones                                |
+| `tables.yaml`       | Define tablas a generar (bancos, bolsas, deuda, materias primas)                  |
+| `dependencies.yaml` | Define relaciones entre variables (cuáles son independientes, cuáles derivadas) |
+| `offsets.yaml`      | Define ajustes de desplazamiento (offsets) para diferentes series                 |
+| `template.yaml`     | Define la estructura del documento Word final                                     |
+| `data.yaml`         | Información adicional sobre datos (si existe)                                    |
+
+---
+
+## Archivos de Entrada
+
+| Archivo           | Descripción                                                            |
+| ----------------- | ----------------------------------------------------------------------- |
+| `flash.feather` | Datos históricos en formato Apache Feather (larga extensión temporal) |
+
+---
+
+## Archivos de Salida
+
+### Compilados
+
+- **`compiled/images/`**: Gráficos PNG (barras, líneas, curvas)
+- **`compiled/tables/`**: Tablas en formato feather:
+  - `bancos_*.feather` (Bancos: ESP, EUR)
+  - `bolsas_*.feather` (Bolsas: USA, EUR, Other)
+  - `deuda_*.feather` (Deuda: EUR)
+  - `mmpp_*.feather` (Materias Primas)
+  - Variantes: normal, `_color`, `_shade` (sombreado)
+
+### Documento Final
+
+- **Ubicación**: `OneDrive - MINECO/General - SG Análisis Financiero-Teams/Diarios y semanal/Diario Python/semanal YYYYMMDD.docx`
+- **Contenido**: Informe semanal con:
+  - Gráficos de barras (comparativas)
+  - Gráficos de líneas (series temporales)
+  - Gráficos de curvas (distribuciones)
+  - Tablas de referencia
+  - Análisis financiero del período
+
+---
+
+## Cómo Usar
+
+### Ejecución completa (con preprocesamiento)
+
+```python
+python main.py
+```
+
+El script:
+
+1. Convierte datos históricos antiguos al nuevo formato
+2. Calcula series derivadas
+3. Genera todas las visualizaciones
+4. Crea el documento Word final
+
+### Ejecución rápida (sin preprocesamiento)
+
+Cambiar en `main.py`:
+
+```python
+preprocess = False  # Solo regenera gráficos y documento
+```
+
+Úselo cuando `derivates.feather` ya existe y los datos no han cambiado.
