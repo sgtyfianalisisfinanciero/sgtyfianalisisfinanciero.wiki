@@ -848,83 +848,110 @@ having avg(quantity * price) > (select avg(quantity * price)
 | DENSE_RANK() OVER(PARTITION BY ... ORDER BY ...) | Especial        | Ranking sin huecos                 | `DENSE_RANK() OVER(PARTITION BY active ORDER BY price)`          |
 | UUID_GENERATE_V4()                               | Especial        | Genera UUID                        | `SELECT uuid_generate_v4();`                                     |
 
-Las claúsulas más importantes para utilizar estas funciones son `SELECT`, `WHERE`, `ORDER BY`, `GROUP BY`, `HAVING`, etc.
+### Acceso eficiente a series temporales con PostgreSQL
 
-Vamos a ver unos ejemplos de la utilización de funciones dentro de estas claúsulas:
+**_Efficient Time Series with PostgreSQL - Steve Simpson_** https://www.youtube.com/watch?v=atvgYJTBEF4
 
-1. Creamos una tabla llamada "products" con distintas columnas y filas
+#### Indexado
+
+Cada vez que hacemos una petición con PostgreSQL tenemos que recorrer toda la base de datos. Esto es poco eficiente. Para evitar tener que recorrer toda la base de datos podemos utilizar el indexado. Hay varios tipos.
+
+1. **BTREE** (árbol balanceado): es una estructura de datos que mantiene los valores ordenados y permite buscar, insertar y eliminar datos en tiempo logarítmico (O(log n)). Esta estructura es especialmente útil en:
+
+    - Búsquedas por igualdad `WHERE id = 10`
+    - Comparaciones por rango `WHERE fecha BETWEEN '2025-01-01' AND '2025-01-31'`
+    - Ordenamientos `ORDER BY name`
+    
+![Imagen](BTREE_PostgreSQL.png)
+
+**Ejemplo**:
 
 ```sql
-CREATE TABLE products (
-    product_code INT,
-    product_name VARCHAR(50),
-    category VARCHAR(20),
-    price FLOAT,
-    released_date DATE,
-    active BOOLEAN
+-- Creamos el índice:
+CREATE INDEX idx_orders_customer_date
+ON orders (customer_id, order_date) USING BTREE (email);
+
+-- Llevamos a cabo una query donde utilizamos el índice (podemos verificar la utilización del índice con "EXPLAIN ANALYZE")
+EXPLAIN ANALYZE
+SELECT *
+FROM orders
+WHERE customer_id = 42
+  AND order_date BETWEEN '2024-06-01' AND '2024-06-30'
+ORDER BY order_date;
+```
+
+Utilizar demasiados índices puede ser contraproducente. En este caso podemos utilizar normalización.
+
+#### Normalización
+
+La normalización es un proceso de diseño de bases de datos que consiste en organizar los datos en tablas bien estructuradas, eliminando redundancia y dependencias incorrectas, para mejorar consistencia, mantenibilidad y eficiencia. 
+
+En PostgreSQL (y en general en bases de datos relacionales), la normalización impacta directamente en la eficiencia de las queries, especialmente cuando se combina con índices (BTREE) y JOINs bien definidos.
+
+**Ejemplo**:
+
+1. Diseño no normalizado: 
+
+```sql
+-- Creamos la tabla completa 
+CREATE TABLE orders_bad (
+    order_id SERIAL PRIMARY KEY,
+    customer_name TEXT,
+    customer_email TEXT,
+    order_date DATE,
+    total NUMERIC
 );
 
-INSERT INTO products VALUES
-(101,'Widget A','Gadgets',10.5,'2026-01-01',true),
-(102,'Widget B','Gadgets',12,'2026-01-02',true),
-(103,'Widget C','Tools',8.9,'2026-01-03',false),
-(104,'Widget D','Tools',15,'2026-01-04',true),
-(105,'Widget E','Gadgets',12,'2026-01-05',false);
+-- Query (ineficiente: `customer_name` y `customer_email` se repiten miles de veces. Actualizar un email requiere múltiple updates.)
+SELECT *
+FROM orders_bad
+WHERE customer_email = 'ana@email.com'
+  AND order_date >= '2025-01-01';
 ```
 
-2. `SELECT`: para transformar columnas o crear nuevas columnas calculadas
+2. Diseño normalizado: creamos dos tablas diferentes que podemos unir eficientemente
 
 ```sql
-SELECT 
-    product_code,
-    UPPER(product_name) AS name_upper,      -- Función de cadena
-    ROUND(price, 2) AS price_rounded,       -- Función numérica
-    TO_CHAR(released_date, 'YYYY-MM-DD') AS release_formatted, -- Función de fecha
-    CASE WHEN price > 10 THEN 'Expensive' ELSE 'Cheap' END AS price_category -- Condicional
-FROM products;
+-- Creamos las tablas:
+-- (1) Tabla de clientes:
+CREATE TABLE customers (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE
+);
+-- (2) Tabla de órdenes:
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL REFERENCES customers(id),
+    order_date DATE NOT NULL,
+    total NUMERIC
+);
+
+-- Creamos los índices (claves para la eficiencia)
+CREATE INDEX idx_orders_customer_date
+ON orders (customer_id, order_date);
+
+CREATE INDEX idx_customers_email
+ON customers (email);
+
+-- Query equivalente a la anterior
+SELECT o.*
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+WHERE c.email = 'ana@email.com'
+  AND o.order_date >= '2025-01-01';
 ```
+En este segundo ejemplo, ¿qué pasa internamente?
 
-3. `WHERE`: para filtrar filas usando funciones en la condición
+1. PostgreSQL busca el cliente por `email`
+→ Index Scan (BTREE) sobre `customers.email`
 
-```sql
-SELECT product_name, price
-FROM products
-WHERE LOWER(category) = 'gadgets'           -- Función en filtro
-  AND price > 10;                            -- Condición numérica simple
-```
+2. Obtiene `customer_id` (entero)
 
-4. `ORDER BY`: para ordenar resultados basados en valores transformados
+3. Busca órdenes por `customer_id` + fecha
+→ Index Scan en `orders`
 
-```sql
-SELECT product_name, price, released_date
-FROM products
-ORDER BY ROUND(price,0) DESC, UPPER(product_name) ASC;
-```
-
-5. `GROUP BY`: agrupa filas, a veces con funciones en columnas agregadas
-
-```sql
-SELECT 
-    category,
-    COUNT(*) AS total_products,
-    AVG(price) AS avg_price,
-    MAX(price) AS max_price,
-    MIN(price) AS min_price
-FROM products
-GROUP BY category;
-```
-
-6. `HAVING`: filtra grupos usando funciones agregadas
-
-```sql
-SELECT 
-    category,
-    COUNT(*) AS total_products,
-    AVG(price) AS avg_price
-FROM products
-GROUP BY category
-HAVING AVG(price) > 10;  -- Función agregada en condición
-```
+4. JOIN rápido usando PK/FK
 
 ## Python: para conectarse e interactuar directamente con la base de datos relacional de PostgreSQL
 
@@ -1135,9 +1162,93 @@ finally:
     if conn is not None:
         conn.close()
 ```
+## Arquitectura de series temporales en bases de datos: jerarquía, métricas y valores (par valor-fecha)
 
+Para gestionar correctamente las series temporales, utilizamos un modelo relacional de **tres capas**. Este sistema organiza los datos de lo general a lo particular, permitiendo que la información sea fácil de navegar y visualizar.
+
+### Capa 1: Jerarquía (`hierarchy`)
+Es el **sistema de carpetas**. Su función es agrupar las métricas para que no estén "sueltas" en la base de datos.
+
+* **Cómo funciona**: Define la ubicación lógica en un árbol de directorios (carpetas y subcarpetas).
+* **Ejemplo Real**: La carpeta raíz se llama `metricas bancos`. Dentro, podemos tener subcarpetas como `ingresos_netos_intereses`.
+* **Dato clave**: Cada carpeta tiene un **ID único**. Si cambias el nombre en el archivo YAML (por ejemplo, de `EBA_Metrics` a `EBA Metrics`), el sistema no reconocerá la carpeta anterior y creará una nueva, duplicando la estructura.
+
+### Capa 2: Métricas (`metrics`)
+Es la **definición del dato**. Aquí es donde decimos "qué" estamos midiendo, pero todavía no incluimos los números.
+
+* **Relación**: Cada métrica está "colgada" de una carpeta de la jerarquía mediante el campo `hierarchy_id`.
+* **Ejemplo Real**: La métrica `MB.ingresos_netos_intereses.SAN`:
+    * **Nombre técnico**: `MB.ingresos_netos_intereses.SAN` (es el código que usa el programa para identificarla unívocamente).
+    * **Nombre amigable (Dimensiones)**: `{"name": "Santander"}` (es lo que el usuario final verá en la aplicación o gráfico).
+
+### Capa 3: Valores (`values`)
+Es el **dato numérico final** unido a una línea de tiempo (fecha).
+
+* **Estructura**: Cada fila registra un valor real cruzando una métrica específica con una fecha determinada.
+* **Ejemplo Real**:
+    * **Métrica**: `MB.ingresos_netos_intereses.SAN` (Ingresos netos por intereses de Santander).
+    * **Fecha**: `2023-12-31`.
+    * **Valor**: `1250.80`.
+* **Protección**: Gracias a la restricción de **unicidad**, si vuelves a subir el mismo dato para la misma fecha, el sistema realizará un "Upsert": **sobreescribirá** el valor anterior en lugar de crear una fila duplicada.
+
+### ¿Cómo conecta esto con el archivo YAML?
+
+El archivo `.yaml` actúa como el **manual de instrucciones** para construir estas capas:
+
+1. **Lectura de Carpetas**: El script de jerarquía lee las claves principales del YAML para crear los registros en la **Capa 1**.
+2. **Mapeo de Nombres**: Toma los códigos (ej. `MB.ingresos_netos_intereses.SAN`) y sus descripciones (ej. "Santander") para rellenar la **Capa 2**.
+3. **Carga desde Excel**: El script de carga usa el YAML como diccionario. Busca el nombre de la columna en el Excel, mira a qué métrica del YAML corresponde, y guarda el número en la **Capa 3** con el ID de métrica correcto.
+
+#### Ejemplo del archivo `estructura_metricas_bancos.yaml`
+
+```yaml
+metricas bancos:
+  ingresos_netos_intereses:
+    MB.ingresos_netos_intereses.SAN: "Santander"
+    MB.ingresos_netos_intereses.BBVA: "BBVA"
+    MB.ingresos_netos_intereses.CABK: "CaixaBank"
+    MB.ingresos_netos_intereses.SAB: "Sabadell"
+    MB.ingresos_netos_intereses.BKT: "Bankinter"
+    MB.ingresos_netos_intereses.UNI: "Unicaja"
+
+  ingresos_netos_intereses_esp:
+    MB.ingresos_netos_intereses_esp.SAN: "Santander (España)"
+    MB.ingresos_netos_intereses_esp.BBVA: "BBVA (España)"
+    [...]
+```
+
+### Resumen Visual del Ejemplo
+1. **Capa 1**: Carpeta "ingresos_netos_intereses" (parent_id = 68, que es el id de "metricas bancos" y al cual pertenecen todas las subcarpetas de hierarchy).
+2. **Capa 2**: Métrica "ROE Santander" (ID: 500, vinculada a hierarchy_id = 68, la subcarpeta de "metricas bancos" a la que pertenece).
+3. **Capa 3**: Valor "12.5" (vinculado a metric_id = 500 el día 31/12/2023).
+
+```sql
+-- Table "hierarchy": defines tree structure/folders --> Key Column: "id" --> References: N/A
+
+-- Table "metrics": defines the specific series (e.g.: ROE for Spain) --> Key Column: "hierarchy_id" --> References: hierarchy.id
+
+-- Table "values": stores the actual values and dates for each metric --> Key Column: "metric_id" --> References: metrics.id
+
+---------------------------------------------------
+
+-- SQL Query to join "values" and "metrics" tables:
+    SELECT
+        v.*,
+        m.name, m.id
+    FROM values v
+    JOIN metrics m
+        ON v.metric_id = m.id;
+```
 ## Tutoriales en youtube
 
-La India siempre al rescate del programador:
-1. **_Connect to PostgreSQL from Python (Using SQL in Python) | Python to PostgreSQL_** https://www.youtube.com/watch?v=M2NzvnfS-hI
-2. **_Learn Basic SQL in 3.5 hrs | Complete SQL Beginner Course_** https://www.youtube.com/watch?v=S86phsLFW1E
+1. Cómo conectarse e interactuar con la base de datos a través de Python 
+
+    **_Connect to PostgreSQL from Python (Using SQL in Python) | Python to PostgreSQL_** https://www.youtube.com/watch?v=M2NzvnfS-hI
+
+2. Tutorial completo con Case Study de los comandos básicos en SQL
+
+    **_Learn Basic SQL in 3.5 hrs | Complete SQL Beginner Course_** https://www.youtube.com/watch?v=S86phsLFW1E
+
+3. Tratar de forma eficiente con grandes series temporales con PostgreSQL
+
+    **_Efficient Time Series with PostgreSQL - Steve Simpson_** https://www.youtube.com/watch?v=atvgYJTBEF4
