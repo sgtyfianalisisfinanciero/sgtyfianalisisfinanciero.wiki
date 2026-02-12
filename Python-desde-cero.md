@@ -899,4 +899,67 @@ git switch master
 git merge revision
 git push origin master
 ```
+## Trabajar en proyectos desde el escritorio virtual
 
+### Crear un entorno virtual (.venv) en el disco C: del escritorio virtual
+
+Cuando trabajamos en un **escritorio virtual** con una carpeta compartida (por ejemplo, una unidad de red o sincronizada), es recomendable **crear el entorno virtual en el disco local (C:)** en lugar de dentro de la carpeta del proyecto.
+
+Esto evita:
+
+- Sobrecargar la carpeta compartida con dependencias.
+- Problemas de sincronización.
+- Lentitud en el acceso a archivos.
+- Conflictos de permisos.
+
+Para ello utilizamos `uv`, una herramienta moderna para gestionar proyectos y dependencias en Python.
+
+### Inicializar el proyecto
+
+```bash
+uv init
+```
+
+Este comando:
+- Crea la estructura básica del proyecto.
+- Genera el archivo pyproject.toml.
+- Permite que uv gestione las dependencias del proyecto.
+
+Debe ejecutarse dentro de la carpeta del proyecto.
+
+### Crear el entorno virtual en C:\venvs
+```bash
+uv venv C:\venvs\prueba_cristobal
+```
+Este comando:
+- Crea un entorno virtual independiente.
+- Lo guarda en `C:\venvs\prueba_cristobal`
+- Evita que el entorno se cree dentro de la carpeta compartida.
+
+Puedes cambiar `prueba_cristobal` por el nombre que desees para tu entorno.
+
+### Activar el entorno virtual
+
+En PowerShell: `C:\venvs\prueba_cristobal\Scripts\Activate.ps1`
+
+Al activarlo:
+- La terminal comienza a usar el Python de ese entorno.
+- Los paquetes que instales se guardarán dentro de ese entorno.
+- Verás el nombre del entorno al inicio de la línea de comandos.
+
+### Instalar paquetes en el entorno activo
+
+`uv add matplotlib --active`
+
+Este comando:
+- Instala el paquete matplotlib.
+- Lo añade automáticamente a las dependencias del proyecto (`pyproject.toml`).
+- Usa el entorno virtual que está activo gracias a `--active`.
+
+### Eliminar el entorno virtual
+
+Si necesitas eliminar el entorno:
+
+`Remove-Item -Recurse -Force C:\venvs\prueba_cristobal`
+
+Esto borrará completamente el entorno virtual sin afectar al proyecto.
